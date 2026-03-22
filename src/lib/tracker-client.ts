@@ -484,6 +484,36 @@ export function useTrackerApp() {
             state.patterns.length,
         );
 
+  const weaknessAnalytics = useMemo(() => {
+    const weakestPatterns = [...state.patterns]
+      .sort((a, b) => {
+        if (a.mastery !== b.mastery) return a.mastery - b.mastery;
+        if (a.ease === "Hard" && b.ease !== "Hard") return -1;
+        if (b.ease === "Hard" && a.ease !== "Hard") return 1;
+        return 0;
+      })
+      .slice(0, 3);
+
+    const topicStats = new Map<string, { total: number; easeHard: number }>();
+    for (const problem of state.problems) {
+      if (problem.status !== "Done") continue;
+      const stats = topicStats.get(problem.topic) ?? { total: 0, easeHard: 0 };
+      stats.total += 1;
+      if (problem.ease === "Hard") stats.easeHard += 1;
+      topicStats.set(problem.topic, stats);
+    }
+
+    const weakTopics = Array.from(topicStats.entries())
+      .map(([topic, stats]) => ({
+        topic,
+        struggleRatio: stats.total > 0 ? Math.round((stats.easeHard / stats.total) * 100) : 0,
+      }))
+      .sort((a, b) => b.struggleRatio - a.struggleRatio)
+      .slice(0, 3);
+
+    return { weakestPatterns, weakTopics };
+  }, [state.patterns, state.problems]);
+
   function updateDraft<K extends keyof ProblemDraft>(
     key: K,
     value: ProblemDraft[K],
@@ -705,6 +735,7 @@ export function useTrackerApp() {
     heatmapData,
     todayTargetProgress,
     patternMastery,
+    weaknessAnalytics,
     setSearch,
     setStatusFilter,
     setDifficultyFilter,

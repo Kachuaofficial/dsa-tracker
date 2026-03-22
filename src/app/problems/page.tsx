@@ -6,7 +6,60 @@ import {
   TrackerSignedOutPrompt,
 } from "@/components/tracker/tracker-shell";
 import { difficultyOrder, formatDateLabel, useTrackerApp } from "@/lib/tracker-client";
-import { apnaCollegeSheet, striverSheet } from "@/lib/sheets";
+import { apnaCollegeSheet, striverSheet, googleSheet, metaSheet, amazonSheet } from "@/lib/sheets";
+import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+function MarkdownNoteEditor({
+  problem,
+  tracker,
+}: {
+  problem: any;
+  tracker: ReturnType<typeof useTrackerApp>;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  return (
+    <div className="mt-4 w-full">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+          Concept Note
+        </span>
+        <button
+          type="button"
+          onClick={() => setIsEditing(!isEditing)}
+          className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-400 transition hover:bg-cyan-400/20 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
+        >
+          {isEditing ? "Preview" : "Edit Markdown"}
+        </button>
+      </div>
+      {isEditing ? (
+        <textarea
+          value={problem.note}
+          onChange={(event) =>
+            tracker.updateProblemNote(problem.id, event.target.value)
+          }
+          rows={5}
+          placeholder="Use Markdown to format your approach..."
+          className="w-full rounded-2xl border border-cyan-400/20 bg-slate-950/60 px-4 py-3 text-sm leading-relaxed text-slate-200 outline-none placeholder:text-slate-600 focus:border-cyan-400/50 shadow-inner transition-colors"
+        />
+      ) : (
+        <div className="prose prose-invert prose-sm max-w-none rounded-2xl border border-white/[0.05] bg-slate-950/30 px-5 py-4 text-slate-300 min-h-[108px] overflow-x-auto">
+          {problem.note ? (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {problem.note}
+            </ReactMarkdown>
+          ) : (
+            <span className="italic text-slate-500">
+              No tactical approach documented yet. Click Edit to add code, lists, or notes.
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ProblemsPage() {
   const tracker = useTrackerApp();
@@ -121,14 +174,7 @@ export default function ProblemsPage() {
                         {problem.difficulty}
                       </span>
                     </div>
-                    <textarea
-                      value={problem.note}
-                      onChange={(event) =>
-                        tracker.updateProblemNote(problem.id, event.target.value)
-                      }
-                      rows={3}
-                      className="w-full rounded-2xl border border-white/10 bg-slate-950/50 px-4 py-3 text-sm text-slate-200 outline-none"
-                    />
+                    <MarkdownNoteEditor problem={problem} tracker={tracker} />
                   </div>
                   <div className="flex min-w-44 flex-col items-start gap-3 lg:items-end">
                     <button
@@ -169,6 +215,9 @@ export default function ProblemsPage() {
             {[
               { title: "Striver sheet", items: striverSheet.slice(0, 8) },
               { title: "Apna College sheet", items: apnaCollegeSheet.slice(0, 8) },
+              { title: "Google Targets", items: googleSheet },
+              { title: "Meta Targets", items: metaSheet },
+              { title: "Amazon Targets", items: amazonSheet },
             ].map((sheet) => (
               <div key={sheet.title} className="rounded-3xl border border-white/10 bg-slate-950/50 p-5">
                 <h3 className="text-lg font-semibold text-white">{sheet.title}</h3>

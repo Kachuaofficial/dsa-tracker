@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -16,6 +17,16 @@ import {
   TrackerSignedOutPrompt,
 } from "@/components/tracker/tracker-shell";
 import { useTrackerApp } from "@/lib/tracker-client";
+
+const DashboardHeroScene = dynamic(
+  () => import("@/components/tracker/dashboard-hero-scene"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[340px] w-full rounded-[32px] border border-white/10 bg-[radial-gradient(circle_at_top,#60a5fa1e,transparent_38%),linear-gradient(180deg,#07101d_0%,#040711_100%)] animate-pulse" />
+    ),
+  },
+);
 
 export default function Home() {
   const tracker = useTrackerApp();
@@ -36,6 +47,71 @@ export default function Home() {
       title="Dashboard"
       subtitle="Use this as your command center, then jump into a focused page for actual work."
     >
+      <section className="relative overflow-hidden rounded-[40px] border border-white/10 bg-[linear-gradient(135deg,rgba(9,16,28,0.95),rgba(5,8,22,0.92))] p-6 shadow-[0_40px_120px_rgba(8,15,35,0.45)] backdrop-blur xl:p-8">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.16),transparent_32%),radial-gradient(circle_at_bottom_right,rgba(124,58,237,0.16),transparent_28%)]" />
+        <div className="relative grid items-center gap-8 xl:grid-cols-[1.05fr_0.95fr]">
+          <div className="space-y-6">
+            <div className="space-y-4">
+              <span className="inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-cyan-100">
+                3D workspace
+              </span>
+              <div className="space-y-3">
+                <h2 className="max-w-2xl text-4xl font-bold leading-tight text-white sm:text-5xl">
+                  Turn your prep tracker into a focused study cockpit.
+                </h2>
+                <p className="max-w-2xl text-base leading-8 text-slate-300">
+                  The dashboard now has a lightweight Three.js hero, while the actual work stays on dedicated pages for problems, roadmap, revision, and patterns.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                {
+                  label: "Solved",
+                  value: tracker.solvedProblems.length,
+                },
+                {
+                  label: "Due now",
+                  value: dueNow,
+                },
+                {
+                  label: "Streak",
+                  value: tracker.streak,
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-3xl border border-white/10 bg-white/6 px-4 py-4 backdrop-blur"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
+                    {item.label}
+                  </p>
+                  <p className="mt-3 text-3xl font-bold text-white">{item.value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/problems"
+                className="rounded-2xl bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
+              >
+                Open problem tracker
+              </Link>
+              <Link
+                href="/patterns"
+                className="rounded-2xl border border-white/15 bg-white/6 px-5 py-3 text-sm font-semibold text-white transition hover:border-cyan-400/25"
+              >
+                Explore patterns
+              </Link>
+            </div>
+          </div>
+
+          <DashboardHeroScene />
+        </div>
+      </section>
+
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {[
           {
@@ -121,6 +197,12 @@ export default function Home() {
                 title: "Pattern practice",
                 description: "Browse patterns cleanly and open question pages from there.",
                 helper: `${tracker.patternMastery}% average mastery`,
+              },
+              {
+                href: "/interview",
+                title: "Deep work mode",
+                description: "Strict 45-minute isolated environment for technical interviews.",
+                helper: "Focus Mode",
               },
             ].map((item) => (
               <Link
@@ -300,6 +382,74 @@ export default function Home() {
                       className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400"
                       style={{ width: `${topic.progress}%` }}
                     />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </article>
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-2 mb-6">
+        <article className="rounded-[32px] border border-white/10 bg-white/6 p-6 backdrop-blur">
+          <div className="flex items-start tracking-tight justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-2xl font-bold text-white">Weakest patterns</h2>
+              <p className="text-sm leading-7 text-slate-300">
+                Patterns with the lowest mastery or highest struggle rate.
+              </p>
+            </div>
+            <span className="rounded-full border border-rose-400/20 bg-rose-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-rose-200">
+              Needs Focus
+            </span>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            {tracker.weaknessAnalytics.weakestPatterns.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-4 text-sm text-slate-300 relative overflow-hidden group hover:border-white/20 transition-colors">
+                Not enough pattern data to analyze yet. Play through the pattern curations.
+              </div>
+            ) : (
+              tracker.weaknessAnalytics.weakestPatterns.map((pattern) => (
+                <Link href={`/patterns/${pattern.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`} key={pattern.name} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/50 px-5 py-4 transition-colors hover:bg-slate-950/70 hover:border-cyan-400/20 group">
+                  <div>
+                    <h3 className="font-semibold text-white group-hover:text-cyan-400 transition-colors">{pattern.name}</h3>
+                    <p className="mt-1 text-xs text-slate-400">{pattern.category}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="text-sm font-bold text-rose-300">{pattern.mastery}% mastery</span>
+                    <span className="text-xs text-slate-500">Ease: {pattern.ease}</span>
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+        </article>
+
+        <article className="rounded-[32px] border border-white/10 bg-white/6 p-6 backdrop-blur">
+          <div className="flex items-start tracking-tight justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-2xl font-bold text-white">Struggling topics</h2>
+              <p className="text-sm leading-7 text-slate-300">
+                Topics where you most frequently require spacing intervention.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            {tracker.weaknessAnalytics.weakTopics.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-4 text-sm text-slate-300">
+                No structural study anomalies detected yet. Keep crushing the roadmap!
+              </div>
+            ) : (
+              tracker.weaknessAnalytics.weakTopics.map((topicData) => (
+                <div key={topicData.topic} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/50 px-5 py-4">
+                  <h3 className="font-semibold text-white">{topicData.topic}</h3>
+                  <div className="flex items-center gap-4">
+                    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-900 border border-white/5">
+                      <div className="h-full bg-rose-500 rounded-full" style={{ width: `${topicData.struggleRatio}%` }} />
+                    </div>
+                    <span className="text-sm font-bold text-rose-300 min-w-10 text-right">{topicData.struggleRatio}%</span>
                   </div>
                 </div>
               ))
